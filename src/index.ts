@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { app } from './app.ts';
+import { app, setShuttingDown } from './app.ts';
 import { config } from './config.ts';
 import { db } from './db.ts';
 import { worker } from './worker.ts';
@@ -13,8 +13,16 @@ server.listen(config.port, () => {
 worker.start();
 
 async function shutdown() {
+  setShuttingDown();
   server.close();
-  await worker.stop(config.drainTimeoutMs);
+  server.closeAllConnections();
+
+  try {
+    await worker.stop(config.drainTimeoutMs);
+  } catch (err) {
+    // worker.stop() already logged the warning + count of unwritten logs
+  }
+
   db.close();
   process.exit(0);
 }

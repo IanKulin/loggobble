@@ -16,6 +16,20 @@ declare module 'express-session' {
 
 const app = express();
 
+let isShuttingDown = false;
+
+export function setShuttingDown(): void {
+  isShuttingDown = true;
+}
+
+app.use((req, res, next) => {
+  if (isShuttingDown) {
+    res.status(503).json({ error: 'service shutting down' });
+    return;
+  }
+  next();
+});
+
 app.use(
   helmet({
     contentSecurityPolicy: {
