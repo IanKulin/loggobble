@@ -1,7 +1,7 @@
-import { describe, it, before, beforeEach, afterEach, mock } from 'node:test';
+import { describe, it, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';
-import { openDb, insertLogBatch } from '../../src/db.ts';
+import { openDb } from '../../src/db.ts';
 import { LogQueue } from '../../src/queue.ts';
 import { BatchWorker } from '../../src/worker.ts';
 import type { LogRow } from '../../src/db.ts';
@@ -86,7 +86,16 @@ describe('BatchWorker', () => {
     // Insert first to cause violation on flush
     db.prepare(
       'INSERT INTO logs (ingest_id, timestamp, received_at, level, service, message, ip_address, meta) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    ).run('c1', new Date().toISOString(), new Date().toISOString(), 'info', 'svc', 'msg', null, null);
+    ).run(
+      'c1',
+      new Date().toISOString(),
+      new Date().toISOString(),
+      'info',
+      'svc',
+      'msg',
+      null,
+      null,
+    );
 
     const q2 = makeQueue();
     q2.enqueue(makeRow({ ingest_id: 'c1' })); // will collide
@@ -114,7 +123,9 @@ describe('BatchWorker', () => {
   it('stop() resolves after timeout when queue cannot be drained', async () => {
     // Queue subclass that always reports non-empty so drain loop never exits
     class UndrainableQueue extends LogQueue {
-      override get isEmpty() { return false; }
+      override get isEmpty() {
+        return false;
+      }
     }
 
     const q = new UndrainableQueue({ maxSize: 10, t1Ratio: 0.7, t2Ratio: 0.9 });

@@ -6,7 +6,11 @@
     "start": "node --strip-types --env-file=.env src/index.ts",
     "dev": "node --watch --strip-types --env-file=.env src/index.ts",
     "test": "NODE_ENV=test node --strip-types --test tests/unit/*.test.ts",
-    "test:integration": "NODE_ENV=test DB_PATH=:memory: SESSION_DB_PATH=:memory: SESSION_SECRET=test-secret ADMIN_PASSWORD=test FLUSH_INTERVAL_MS=50 node --strip-types --test --test-concurrency=1 tests/integration/*.test.ts"
+    "test:integration": "NODE_ENV=test DB_PATH=:memory: SESSION_DB_PATH=:memory: SESSION_SECRET=test-secret ADMIN_PASSWORD=test FLUSH_INTERVAL_MS=50 node --strip-types --test --test-concurrency=1 tests/integration/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@iankulin/logger": "latest",

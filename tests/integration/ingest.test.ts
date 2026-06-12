@@ -56,7 +56,7 @@ describe('POST /ingest', () => {
   it('valid payload → 200 { ok: true }; log appears in DB', async () => {
     const res = await post('/ingest', validPayload({ message: 'integration test' }), authHeaders());
     assert.equal(res.status, 200);
-    const body = await res.json() as { ok: boolean };
+    const body = (await res.json()) as { ok: boolean };
     assert.equal(body.ok, true);
 
     await new Promise((r) => setTimeout(r, 200));
@@ -66,7 +66,11 @@ describe('POST /ingest', () => {
   });
 
   it('missing service → 400', async () => {
-    const res = await post('/ingest', { timestamp: '2026-06-12T10:00:00Z', level: 'info', message: 'hi' }, authHeaders());
+    const res = await post(
+      '/ingest',
+      { timestamp: '2026-06-12T10:00:00Z', level: 'info', message: 'hi' },
+      authHeaders(),
+    );
     assert.equal(res.status, 400);
   });
 
@@ -108,12 +112,18 @@ describe('POST /ingest', () => {
   });
 
   it('meta object → 200; stored as JSON string in DB', async () => {
-    const res = await post('/ingest', validPayload({ service: 'meta-check', meta: { user: 42, env: 'prod' } }), authHeaders());
+    const res = await post(
+      '/ingest',
+      validPayload({ service: 'meta-check', meta: { user: 42, env: 'prod' } }),
+      authHeaders(),
+    );
     assert.equal(res.status, 200);
 
     await new Promise((r) => setTimeout(r, 200));
 
-    const row = db.prepare("SELECT meta FROM logs WHERE service = 'meta-check'").get() as { meta: string };
+    const row = db.prepare("SELECT meta FROM logs WHERE service = 'meta-check'").get() as {
+      meta: string;
+    };
     assert.ok(row, 'row should exist');
     const parsed = JSON.parse(row.meta);
     assert.deepEqual(parsed, { user: 42, env: 'prod' });

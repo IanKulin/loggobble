@@ -43,7 +43,6 @@ describe('apiKeyAuth middleware', () => {
       statusCode,
       status(code: number) {
         statusCode = code;
-        this.statusCode = code;
         return this;
       },
       json(_body: unknown) {

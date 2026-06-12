@@ -64,9 +64,9 @@ export function insertLogBatch(db: Database.Database, rows: LogRow[]): void {
 }
 
 export function findApiKey(db: Database.Database, keyHash: string): ApiKeyRow | undefined {
-  return db
-    .prepare('SELECT * FROM api_keys WHERE key_hash = ?')
-    .get(keyHash) as ApiKeyRow | undefined;
+  return db.prepare('SELECT * FROM api_keys WHERE key_hash = ?').get(keyHash) as
+    | ApiKeyRow
+    | undefined;
 }
 
 export function createApiKey(
@@ -75,19 +75,16 @@ export function createApiKey(
   description: string,
 ): ApiKeyRow {
   const created_at = new Date().toISOString();
-  db.prepare(
-    'INSERT INTO api_keys (key_hash, description, created_at) VALUES (?, ?, ?)',
-  ).run(keyHash, description, created_at);
-  return db
-    .prepare('SELECT * FROM api_keys WHERE key_hash = ?')
-    .get(keyHash) as ApiKeyRow;
+  db.prepare('INSERT INTO api_keys (key_hash, description, created_at) VALUES (?, ?, ?)').run(
+    keyHash,
+    description,
+    created_at,
+  );
+  return db.prepare('SELECT * FROM api_keys WHERE key_hash = ?').get(keyHash) as ApiKeyRow;
 }
 
 export function revokeApiKey(db: Database.Database, id: number): void {
-  db.prepare('UPDATE api_keys SET revoked_at = ? WHERE id = ?').run(
-    new Date().toISOString(),
-    id,
-  );
+  db.prepare('UPDATE api_keys SET revoked_at = ? WHERE id = ?').run(new Date().toISOString(), id);
 }
 
 export function listApiKeys(db: Database.Database): ApiKeyRow[] {

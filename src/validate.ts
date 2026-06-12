@@ -8,9 +8,7 @@ export interface ValidatedLog {
   meta?: Record<string, unknown>;
 }
 
-export type ValidationResult =
-  | { ok: true; log: ValidatedLog }
-  | { ok: false; error: string };
+export type ValidationResult = { ok: true; log: ValidatedLog } | { ok: false; error: string };
 
 const VALID_LEVELS = new Set<string>(['info', 'warn', 'error', 'debug']);
 const ISO_DATETIME_RE = /^\d{4}-\d{2}-\d{2}T/;

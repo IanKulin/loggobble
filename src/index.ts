@@ -19,7 +19,7 @@ async function shutdown() {
 
   try {
     await worker.stop(config.drainTimeoutMs);
-  } catch (err) {
+  } catch {
     // worker.stop() already logged the warning + count of unwritten logs
   }
 
