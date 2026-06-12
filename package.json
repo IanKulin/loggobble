@@ -6,15 +6,23 @@
     "start": "node --strip-types --env-file=.env src/index.ts",
     "dev": "node --watch --strip-types --env-file=.env src/index.ts",
     "test": "NODE_ENV=test node --strip-types --test tests/unit/*.test.ts",
-    "test:integration": "NODE_ENV=test DB_PATH=:memory: FLUSH_INTERVAL_MS=50 node --strip-types --test --test-concurrency=1 tests/integration/*.test.ts"
+    "test:integration": "NODE_ENV=test DB_PATH=:memory: SESSION_DB_PATH=:memory: SESSION_SECRET=test-secret ADMIN_PASSWORD=test FLUSH_INTERVAL_MS=50 node --strip-types --test --test-concurrency=1 tests/integration/*.test.ts"
   },
   "dependencies": {
     "@iankulin/logger": "latest",
+    "bcryptjs": "^3.0.3",
     "better-sqlite3": "^12",
-    "express": "^5"
+    "ejs": "^6.0.1",
+    "express": "^5",
+    "express-rate-limit": "^8.5.2",
+    "express-session": "^1.19.0",
+    "helmet": "^8.2.0"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "@types/better-sqlite3": "^7",
+    "@types/ejs": "^3.1.5",
+    "@types/express-session": "^1.19.0",
     "@types/node": "^22",
     "@typescript-eslint/eslint-plugin": "^8",
     "@typescript-eslint/parser": "^8",

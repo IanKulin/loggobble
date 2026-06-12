@@ -4,12 +4,18 @@ import http from 'node:http';
 import { app } from '../../src/app.ts';
 import { db } from '../../src/db.ts';
 import { worker } from '../../src/worker.ts';
+import { generateApiKey, hashApiKey } from '../../src/auth.ts';
+import { createApiKey, revokeApiKey } from '../../src/db.ts';
 
 let server: http.Server;
 let baseUrl: string;
+let validApiKey: string;
 
 before(async () => {
   db.prepare('DELETE FROM logs').run();
+  db.prepare('DELETE FROM api_keys').run();
+  validApiKey = generateApiKey();
+  createApiKey(db, hashApiKey(validApiKey), 'integration-test-key');
   worker.start();
 
   server = http.createServer(app);
@@ -32,6 +38,10 @@ async function post(path: string, body: unknown, headers: Record<string, string>
   });
 }
 
+function authHeaders() {
+  return { 'X-API-Key': validApiKey };
+}
+
 function validPayload(overrides: Record<string, unknown> = {}) {
   return {
     timestamp: '2026-06-12T10:00:00Z',
@@ -44,7 +54,7 @@ function validPayload(overrides: Record<string, unknown> = {}) {
 
 describe('POST /ingest', () => {
   it('valid payload → 200 { ok: true }; log appears in DB', async () => {
-    const res = await post('/ingest', validPayload({ message: 'integration test' }));
+    const res = await post('/ingest', validPayload({ message: 'integration test' }), authHeaders());
     assert.equal(res.status, 200);
     const body = await res.json() as { ok: boolean };
     assert.equal(body.ok, true);
@@ -56,17 +66,17 @@ describe('POST /ingest', () => {
   });
 
   it('missing service → 400', async () => {
-    const res = await post('/ingest', { timestamp: '2026-06-12T10:00:00Z', level: 'info', message: 'hi' });
+    const res = await post('/ingest', { timestamp: '2026-06-12T10:00:00Z', level: 'info', message: 'hi' }, authHeaders());
     assert.equal(res.status, 400);
   });
 
   it('date-only timestamp → 400', async () => {
-    const res = await post('/ingest', validPayload({ timestamp: '2026-06-12' }));
+    const res = await post('/ingest', validPayload({ timestamp: '2026-06-12' }), authHeaders());
     assert.equal(res.status, 400);
   });
 
   it('meta as array → 400', async () => {
-    const res = await post('/ingest', validPayload({ meta: [1, 2, 3] }));
+    const res = await post('/ingest', validPayload({ meta: [1, 2, 3] }), authHeaders());
     assert.equal(res.status, 400);
   });
 
@@ -74,14 +84,14 @@ describe('POST /ingest', () => {
     const bigPayload = 'x'.repeat(70000);
     const res = await fetch(`${baseUrl}/ingest`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify(validPayload({ message: bigPayload })),
     });
     assert.equal(res.status, 413);
   });
 
   it('server-attached fields are set correctly', async () => {
-    const res = await post('/ingest', validPayload({ service: 'field-check' }));
+    const res = await post('/ingest', validPayload({ service: 'field-check' }), authHeaders());
     assert.equal(res.status, 200);
 
     await new Promise((r) => setTimeout(r, 200));
@@ -98,7 +108,7 @@ describe('POST /ingest', () => {
   });
 
   it('meta object → 200; stored as JSON string in DB', async () => {
-    const res = await post('/ingest', validPayload({ service: 'meta-check', meta: { user: 42, env: 'prod' } }));
+    const res = await post('/ingest', validPayload({ service: 'meta-check', meta: { user: 42, env: 'prod' } }), authHeaders());
     assert.equal(res.status, 200);
 
     await new Promise((r) => setTimeout(r, 200));
@@ -107,5 +117,29 @@ describe('POST /ingest', () => {
     assert.ok(row, 'row should exist');
     const parsed = JSON.parse(row.meta);
     assert.deepEqual(parsed, { user: 42, env: 'prod' });
+  });
+
+  it('no X-API-Key header → 401', async () => {
+    const res = await post('/ingest', validPayload());
+    assert.equal(res.status, 401);
+  });
+
+  it('wrong X-API-Key → 401', async () => {
+    const res = await post('/ingest', validPayload(), { 'X-API-Key': 'totally-wrong-key' });
+    assert.equal(res.status, 401);
+  });
+
+  it('revoked key → 401', async () => {
+    const revokedKey = generateApiKey();
+    const row = createApiKey(db, hashApiKey(revokedKey), 'revoked-integration');
+    revokeApiKey(db, row.id);
+
+    const res = await post('/ingest', validPayload(), { 'X-API-Key': revokedKey });
+    assert.equal(res.status, 401);
+  });
+
+  it('valid key → 200', async () => {
+    const res = await post('/ingest', validPayload({ service: 'auth-check' }), authHeaders());
+    assert.equal(res.status, 200);
   });
 });

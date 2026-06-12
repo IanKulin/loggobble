@@ -1,0 +1,59 @@
+<%- include('../partials/header') %>
+
+<div class="page-header">
+  <h1>API Keys</h1>
+</div>
+
+<% if (typeof createError !== 'undefined' && createError) { %>
+  <p class="error"><%= createError %></p>
+<% } %>
+
+<section class="card">
+  <h2>Create New Key</h2>
+  <form method="POST" action="/admin/keys/create" class="inline-form">
+    <input type="text" name="description" placeholder="Key description (e.g. my-service)" required>
+    <button type="submit">Create Key</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>All Keys</h2>
+  <% if (keys.length === 0) { %>
+    <p class="muted">No API keys yet.</p>
+  <% } else { %>
+    <table>
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th>Created</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% keys.forEach(function(k) { %>
+          <tr>
+            <td><%= k.description %></td>
+            <td><%= new Date(k.created_at).toLocaleString() %></td>
+            <td>
+              <% if (k.revoked_at) { %>
+                <span class="badge badge-revoked">Revoked <%= new Date(k.revoked_at).toLocaleDateString() %></span>
+              <% } else { %>
+                <span class="badge badge-active">Active</span>
+              <% } %>
+            </td>
+            <td>
+              <% if (!k.revoked_at) { %>
+                <form method="POST" action="/admin/keys/<%= k.id %>/revoke" style="display:inline">
+                  <button type="submit" class="btn-danger" onclick="return confirm('Revoke this key?')">Revoke</button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

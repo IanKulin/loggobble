@@ -1,0 +1,25 @@
+<%- include('../partials/header') %>
+
+<div class="page-header">
+  <h1>Key Created</h1>
+</div>
+
+<section class="card callout-warning">
+  <h2>Save your API key now</h2>
+  <p><strong>This key will not be shown again.</strong> Copy it now and store it securely.</p>
+  <div class="key-display">
+    <code><%= key %></code>
+  </div>
+</section>
+
+<section class="card">
+  <dl class="key-details">
+    <dt>Description</dt>
+    <dd><%= keyRow.description %></dd>
+    <dt>Created</dt>
+    <dd><%= new Date(keyRow.created_at).toLocaleString() %></dd>
+  </dl>
+  <a href="/admin/keys" class="btn">Back to Keys</a>
+</section>
+
+<%- include('../partials/footer') %>
