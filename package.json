@@ -1,0 +1,25 @@
+{
+  "name": "loggobble",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "start": "node --strip-types --env-file=.env src/index.ts",
+    "dev": "node --watch --strip-types --env-file=.env src/index.ts",
+    "test": "NODE_ENV=test node --strip-types --test tests/unit/*.test.ts",
+    "test:integration": "NODE_ENV=test DB_PATH=:memory: FLUSH_INTERVAL_MS=50 node --strip-types --test --test-concurrency=1 tests/integration/*.test.ts"
+  },
+  "dependencies": {
+    "@iankulin/logger": "latest",
+    "better-sqlite3": "^12",
+    "express": "^5"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7",
+    "@types/node": "^22",
+    "@typescript-eslint/eslint-plugin": "^8",
+    "@typescript-eslint/parser": "^8",
+    "eslint": "^9",
+    "prettier": "^3",
+    "typescript": "^5"
+  }
+}
